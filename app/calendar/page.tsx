@@ -9,19 +9,22 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { RuleSetSelector } from "@/components/today/RuleSetSelector";
 import { CalendarGrid } from "@/components/history/CalendarGrid";
 import { SessionList } from "@/components/history/SessionList";
-import { SessionDetailSheet } from "@/components/history/SessionDetailSheet";
+import { SessionEditorSheet } from "@/components/history/SessionEditorSheet";
 import { sessionsInMonth } from "@/lib/streak";
 import type { Session } from "@/lib/types";
 
 export default function CalendarPage() {
   const { ruleSets, activeRuleSetId, activeRuleSet, loading, setActiveRuleSetId } =
     useRuleSets();
-  const { sessions } = useSessions(activeRuleSetId, activeRuleSet?.name);
+  const { sessions, logSession } = useSessions(
+    activeRuleSetId,
+    activeRuleSet?.name
+  );
 
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth());
-  const [selectedSession, setSelectedSession] = useState<Session | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   const monthSessions = useMemo(
     () => sessionsInMonth(sessions, viewYear, viewMonth),
@@ -47,8 +50,14 @@ export default function CalendarPage() {
   }
 
   function handleSelectDate(date: string) {
-    const session = sessions.find((s) => s.date === date) ?? null;
-    setSelectedSession(session);
+    setSelectedDate(date);
+  }
+
+  function handleSelectSession(session: Session) {
+    setSelectedDate(session.date);
+    const [year, month] = session.date.split("-").map(Number);
+    setViewYear(year);
+    setViewMonth((month ?? 1) - 1);
   }
 
   if (loading) return null;
@@ -61,7 +70,7 @@ export default function CalendarPage() {
           No history yet
         </p>
         <p className="mt-1.5 text-sm text-muted">
-          Create a rule set and log a session to see it here.
+          Create a group and log a session to see it here.
         </p>
         <Link
           href="/rules"
@@ -77,7 +86,7 @@ export default function CalendarPage() {
     <div>
       <PageHeader
         title="Calendar"
-        description="Review the days you followed your rules."
+        description="Tap a day to log or edit your discipline."
       />
 
       <div className="mb-5 flex justify-center">
@@ -92,7 +101,7 @@ export default function CalendarPage() {
         year={viewYear}
         month={viewMonth}
         sessions={monthSessions}
-        selectedDate={selectedSession?.date ?? null}
+        selectedDate={selectedDate}
         onSelectDate={handleSelectDate}
         onPrevMonth={goToPrevMonth}
         onNextMonth={goToNextMonth}
@@ -101,13 +110,18 @@ export default function CalendarPage() {
       <p className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wide text-muted">
         This month
       </p>
-      <SessionList sessions={monthSessions} onSelect={setSelectedSession} />
+      <SessionList sessions={monthSessions} onSelect={handleSelectSession} />
 
-      <SessionDetailSheet
-        session={selectedSession}
-        rules={activeRuleSet.rules}
-        onClose={() => setSelectedSession(null)}
-      />
+      {selectedDate ? (
+        <SessionEditorSheet
+          date={selectedDate}
+          rules={activeRuleSet.rules}
+          sessions={sessions}
+          logSession={logSession}
+          onDateChange={setSelectedDate}
+          onClose={() => setSelectedDate(null)}
+        />
+      ) : null}
     </div>
   );
 }

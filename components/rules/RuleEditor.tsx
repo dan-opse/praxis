@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { Rule, RuleSet } from "@/lib/types";
+import { PRESET_RULES } from "@/lib/presetRules";
 import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { RuleSetForm } from "@/components/rules/RuleSetForm";
 
@@ -49,6 +50,12 @@ export function RuleEditor({
   >(null);
 
   const rules = [...ruleSet.rules].sort((a, b) => a.order - b.order);
+  const existingRuleTexts = new Set(
+    rules.map((rule) => rule.text.trim().toLowerCase())
+  );
+  const availablePresets = PRESET_RULES.filter(
+    (preset) => !existingRuleTexts.has(preset.toLowerCase())
+  );
 
   function handleAddRule(e: React.FormEvent) {
     e.preventDefault();
@@ -77,7 +84,7 @@ export function RuleEditor({
           type="button"
           onClick={onBack}
           className="rounded-full p-1.5 text-muted active:opacity-60"
-          aria-label="Back to rule sets"
+          aria-label="Back to groups"
         >
           <ArrowLeft size={22} />
         </button>
@@ -88,7 +95,7 @@ export function RuleEditor({
           type="button"
           onClick={() => setRenaming(true)}
           className="rounded-full p-1.5 text-muted active:opacity-60"
-          aria-label="Rename rule set"
+          aria-label="Rename group"
         >
           <Pencil size={18} />
         </button>
@@ -97,7 +104,7 @@ export function RuleEditor({
       {isActive ? (
         <div className="mb-5 flex items-center gap-2 rounded-xl bg-accent-blue/10 px-4 py-3 text-sm font-medium text-accent-blue">
           <ShieldCheck size={16} />
-          This is your active rule set
+          This is your active group
         </div>
       ) : (
         <button
@@ -105,7 +112,7 @@ export function RuleEditor({
           onClick={onSetActive}
           className="mb-5 w-full rounded-xl border border-accent-blue/40 bg-accent-blue/5 py-3 text-sm font-semibold text-accent-blue active:opacity-70"
         >
-          Set as active rule set
+          Set as active group
         </button>
       )}
 
@@ -180,6 +187,26 @@ export function RuleEditor({
         </div>
       )}
 
+      {availablePresets.length > 0 ? (
+        <div className="mb-4">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
+            Suggested rules
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {availablePresets.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => onAddRule(preset)}
+                className="rounded-full border border-border bg-surface-elevated px-3 py-1.5 text-sm text-foreground active:opacity-70"
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       <form onSubmit={handleAddRule} className="mb-8 flex gap-2">
         <input
           value={newRuleText}
@@ -204,12 +231,12 @@ export function RuleEditor({
         className="flex w-full items-center justify-center gap-2 rounded-xl border border-accent-red/30 py-3 text-sm font-semibold text-accent-red active:opacity-70"
       >
         <Trash2 size={16} />
-        Delete Rule Set
+        Delete Group
       </button>
 
       <RuleSetForm
         open={renaming}
-        title="Rename Rule Set"
+        title="Rename Group"
         initialName={ruleSet.name}
         submitLabel="Save"
         onSubmit={(name) => {
@@ -221,8 +248,8 @@ export function RuleEditor({
 
       <ConfirmSheet
         open={confirmDeleteSet}
-        title="Delete this rule set?"
-        description="This permanently deletes the rule set and all of its logged sessions."
+        title="Delete this group?"
+        description="This permanently deletes the group and all of its logged sessions."
         confirmLabel="Delete"
         onConfirm={() => {
           setConfirmDeleteSet(false);

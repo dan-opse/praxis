@@ -6,23 +6,31 @@ import type { Rule } from "@/lib/types";
 type DisciplineCardProps = {
   rules: Rule[];
   checked: Record<string, boolean>;
+  hasSession: boolean;
   onToggleRule: (ruleId: string) => void;
   onYes: () => void;
   onNo: () => void;
+  className?: string;
 };
 
 export function DisciplineCard({
   rules,
   checked,
+  hasSession,
   onToggleRule,
   onYes,
   onNo,
+  className = "mt-6",
 }: DisciplineCardProps) {
   const confirmedCount = rules.filter((r) => checked[r.id]).length;
   const hasRules = rules.length > 0;
+  const yesSelected =
+    hasSession && hasRules && rules.every((rule) => checked[rule.id]);
+  const noSelected =
+    hasSession && hasRules && rules.every((rule) => !checked[rule.id]);
 
   return (
-    <div className="mt-6 rounded-2xl border border-border bg-surface p-4">
+    <div className={`${className} rounded-2xl border border-border bg-surface p-4`}>
       <div className="mb-3 flex items-center gap-2">
         <ShieldCheck size={16} className="text-accent-blue" />
         <span className="text-xs font-bold uppercase tracking-wide text-accent-blue">
@@ -70,7 +78,7 @@ export function DisciplineCard({
         </div>
       ) : (
         <p className="mb-4 rounded-xl border border-dashed border-border px-3 py-4 text-center text-sm text-muted">
-          This rule set has no rules yet. Add some from the Rules tab.
+          This group has no rules yet. Add some from the Rules tab.
         </p>
       )}
 
@@ -79,14 +87,22 @@ export function DisciplineCard({
           Did you follow all your rules today?
         </p>
         <p className="mt-0.5 text-sm text-muted">
-          Yes keeps your streak going. No resets it to zero.
+          {yesSelected
+            ? "Logged — your streak continues."
+            : noSelected
+              ? "Logged — streak resets to zero."
+              : "Yes keeps your streak going. No resets it to zero."}
         </p>
         <div className="mt-3 flex gap-3">
           <button
             type="button"
             disabled={!hasRules}
             onClick={onYes}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent-green py-3 text-sm font-bold text-black disabled:opacity-40 active:opacity-80"
+            className={`flex flex-1 items-center justify-center gap-2 rounded-xl border py-3 text-sm font-bold disabled:opacity-40 active:opacity-80 ${
+              yesSelected
+                ? "border-transparent bg-accent-green text-black"
+                : "border-border bg-surface-elevated text-foreground"
+            }`}
           >
             <Check size={18} strokeWidth={3} />
             Yes
@@ -95,7 +111,11 @@ export function DisciplineCard({
             type="button"
             disabled={!hasRules}
             onClick={onNo}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-accent-red/50 bg-accent-red/10 py-3 text-sm font-bold text-accent-red disabled:opacity-40 active:opacity-80"
+            className={`flex flex-1 items-center justify-center gap-2 rounded-xl border py-3 text-sm font-bold disabled:opacity-40 active:opacity-80 ${
+              noSelected
+                ? "border-transparent bg-accent-red text-white"
+                : "border-border bg-surface-elevated text-foreground"
+            }`}
           >
             <X size={18} strokeWidth={3} />
             No

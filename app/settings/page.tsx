@@ -44,13 +44,13 @@ export default function SettingsPage() {
     <div>
       <PageHeader
         title="Settings"
-        description="Manage your data and active rule set."
+        description="Manage your data and active group."
       />
 
       <div className="mb-4 rounded-2xl border border-border bg-surface p-4">
         <p className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent-blue">
           <ListChecks size={14} />
-          Active rule set
+          Active group
         </p>
         <p className="text-base font-semibold text-foreground">
           {activeRuleSet ? activeRuleSet.name : "None selected"}
@@ -59,7 +59,7 @@ export default function SettingsPage() {
           href="/rules"
           className="mt-3 inline-block text-sm font-semibold text-accent-blue"
         >
-          Manage rule sets →
+          Manage groups →
         </Link>
       </div>
 
@@ -72,7 +72,7 @@ export default function SettingsPage() {
         <div>
           <p className="text-sm font-semibold text-foreground">Export data</p>
           <p className="text-xs text-muted">
-            Download all rule sets and sessions as JSON
+            Download all groups and sessions as JSON
           </p>
         </div>
       </button>
@@ -89,7 +89,7 @@ export default function SettingsPage() {
             Delete all data
           </p>
           <p className="text-xs text-muted">
-            Removes every rule set and logged session
+            Removes every group and logged session
           </p>
         </div>
       </button>
@@ -102,7 +102,7 @@ export default function SettingsPage() {
       <ConfirmSheet
         open={confirmResetOpen}
         title="Delete all data?"
-        description="This permanently removes every rule set and logged session on this device. This cannot be undone."
+        description="This permanently removes every group and logged session on this device. This cannot be undone."
         confirmLabel="Delete everything"
         onConfirm={handleResetAll}
         onCancel={() => setConfirmResetOpen(false)}

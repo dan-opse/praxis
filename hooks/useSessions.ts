@@ -11,9 +11,14 @@ function newId(): string {
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+const sessionsCache = new Map<string, Session[]>();
+
 export function useSessions(ruleSetId: string | null, ruleSetName?: string) {
-  const [sessions, setSessions] = useState<Session[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedSessions = ruleSetId ? sessionsCache.get(ruleSetId) : undefined;
+  const [sessions, setSessions] = useState<Session[]>(cachedSessions ?? []);
+  const [loading, setLoading] = useState(
+    ruleSetId ? cachedSessions === undefined : false
+  );
 
   const refresh = useCallback(async () => {
     if (!ruleSetId) {
@@ -21,8 +26,12 @@ export function useSessions(ruleSetId: string | null, ruleSetName?: string) {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    const hasCache = sessionsCache.has(ruleSetId);
+    if (!hasCache) {
+      setLoading(true);
+    }
     const list = await listSessionsForRuleSet(ruleSetId);
+    sessionsCache.set(ruleSetId, list);
     setSessions(list);
     setLoading(false);
   }, [ruleSetId]);

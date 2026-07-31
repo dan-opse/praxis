@@ -24,7 +24,7 @@ export function RuleSetList({
         className="mb-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-surface py-3.5 text-sm font-semibold text-accent-blue active:opacity-70"
       >
         <Plus size={18} strokeWidth={2.5} />
-        New Rule Set
+        New Group
       </button>
 
       <div className="flex flex-col gap-3">

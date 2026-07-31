@@ -5,20 +5,6 @@ import { toLocalDateString, todayLocalDateString } from "@/lib/streak";
 import type { Session } from "@/lib/types";
 
 const WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
-const MONTH_LABELS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
 
 type CalendarGridProps = {
   year: number;
@@ -29,6 +15,13 @@ type CalendarGridProps = {
   onPrevMonth: () => void;
   onNextMonth: () => void;
 };
+
+function sessionLabel(session: Session): string | null {
+  const total = session.ruleResults.length;
+  if (total === 0) return null;
+  const passed = session.ruleResults.filter((result) => result.passed).length;
+  return `${passed}/${total}`;
+}
 
 export function CalendarGrid({
   year,
@@ -41,6 +34,7 @@ export function CalendarGrid({
 }: CalendarGridProps) {
   const sessionByDate = new Map(sessions.map((s) => [s.date, s]));
   const today = todayLocalDateString();
+  const monthLabel = `${year}-${String(month + 1).padStart(2, "0")}`;
 
   const firstOfMonth = new Date(year, month, 1);
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -64,8 +58,8 @@ export function CalendarGrid({
         >
           <ChevronLeft size={20} />
         </button>
-        <span className="text-sm font-semibold text-foreground">
-          {MONTH_LABELS[month]} {year}
+        <span className="text-sm font-semibold tracking-wide text-foreground">
+          {monthLabel}
         </span>
         <button
           type="button"
@@ -77,50 +71,73 @@ export function CalendarGrid({
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-y-2">
+      <div className="grid grid-cols-7 gap-1.5 [grid-template-columns:repeat(7,minmax(0,1fr))]">
         {WEEKDAY_LABELS.map((label, i) => (
           <div
             key={i}
-            className="text-center text-[11px] font-semibold text-muted"
+            className="flex h-5 items-center justify-center text-[11px] font-medium text-muted"
           >
             {label}
           </div>
         ))}
 
         {cells.map((date, i) => {
-          if (!date) return <div key={`blank-${i}`} />;
+          if (!date) {
+            return <div key={`blank-${i}`} className="aspect-square" aria-hidden />;
+          }
+
           const session = sessionByDate.get(date);
           const dayNumber = Number(date.slice(-2));
           const isToday = date === today;
           const isSelected = date === selectedDate;
+          const hasSession = !!session;
+
+          let tileClass =
+            "flex aspect-square w-full flex-col items-center justify-start gap-0.5 rounded-[10px] px-0.5 pt-1.5 text-center active:opacity-80 ";
+
+          if (hasSession) {
+            tileClass += session.allPassed
+              ? "bg-calendar-pass-bg"
+              : "bg-calendar-fail-bg";
+          } else if (isSelected) {
+            tileClass += "bg-accent-blue/15 ring-1 ring-accent-blue";
+          } else if (isToday) {
+            tileClass += "ring-1 ring-accent-blue/50";
+          }
+
+          if (isSelected && hasSession) {
+            tileClass += " ring-2 ring-accent-blue";
+          }
+
+          const dayNumberClass = hasSession
+            ? "text-foreground"
+            : isToday
+              ? "text-foreground"
+              : "text-muted";
+
+          const rulesLabel = session ? sessionLabel(session) : null;
 
           return (
             <button
               key={date}
               type="button"
               onClick={() => onSelectDate(date)}
-              className="flex flex-col items-center gap-0.5 py-0.5"
+              className={tileClass}
             >
-              <span
-                className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-medium ${
-                  isSelected
-                    ? "bg-accent-blue text-white"
-                    : isToday
-                      ? "border border-accent-blue text-foreground"
-                      : "text-foreground"
-                }`}
-              >
+              <span className={`text-xs font-medium leading-none ${dayNumberClass}`}>
                 {dayNumber}
               </span>
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  session
-                    ? session.allPassed
-                      ? "bg-accent-green"
-                      : "bg-accent-red"
-                    : "bg-transparent"
-                }`}
-              />
+              {rulesLabel && session ? (
+                <span
+                  className={`text-[10px] font-semibold leading-tight ${
+                    session.allPassed
+                      ? "text-calendar-pass-fg"
+                      : "text-calendar-fail-fg"
+                  }`}
+                >
+                  {rulesLabel}
+                </span>
+              ) : null}
             </button>
           );
         })}

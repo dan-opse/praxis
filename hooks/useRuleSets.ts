@@ -16,12 +16,24 @@ function newId(): string {
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+type RuleSetsCache = {
+  loaded: boolean;
+  ruleSets: RuleSet[];
+  activeRuleSetId: string | null;
+};
+
+const ruleSetsCache: RuleSetsCache = {
+  loaded: false,
+  ruleSets: [],
+  activeRuleSetId: null,
+};
+
 export function useRuleSets() {
-  const [ruleSets, setRuleSets] = useState<RuleSet[]>([]);
+  const [ruleSets, setRuleSets] = useState<RuleSet[]>(ruleSetsCache.ruleSets);
   const [activeRuleSetId, setActiveRuleSetIdState] = useState<string | null>(
-    null
+    ruleSetsCache.activeRuleSetId
   );
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!ruleSetsCache.loaded);
 
   const refresh = useCallback(async () => {
     const [sets, appState] = await Promise.all([listRuleSets(), getAppState()]);
@@ -35,6 +47,9 @@ export function useRuleSets() {
         await dbSetActiveRuleSetId(nextActiveId);
       }
     }
+    ruleSetsCache.loaded = true;
+    ruleSetsCache.ruleSets = sets;
+    ruleSetsCache.activeRuleSetId = nextActiveId;
     setActiveRuleSetIdState(nextActiveId);
     setLoading(false);
   }, []);
@@ -47,6 +62,7 @@ export function useRuleSets() {
 
   const setActiveRuleSetId = useCallback(async (id: string | null) => {
     await dbSetActiveRuleSetId(id);
+    ruleSetsCache.activeRuleSetId = id;
     setActiveRuleSetIdState(id);
   }, []);
 

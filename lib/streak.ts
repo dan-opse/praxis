@@ -1,7 +1,5 @@
 import type { Session } from "./types";
 
-export const MILESTONES = [3, 7, 14, 30, 60, 100] as const;
-
 export function toLocalDateString(date: Date): string {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -16,6 +14,30 @@ export function parseLocalDate(dateStr: string): Date {
 
 export function todayLocalDateString(): string {
   return toLocalDateString(new Date());
+}
+
+export function addDaysToDateString(dateStr: string, days: number): string {
+  const date = parseLocalDate(dateStr);
+  date.setDate(date.getDate() + days);
+  return toLocalDateString(date);
+}
+
+export function isFutureDate(dateStr: string): boolean {
+  return dateStr > todayLocalDateString();
+}
+
+export function formatDisplayDate(dateStr: string): string {
+  const today = todayLocalDateString();
+  const yesterday = addDaysToDateString(today, -1);
+
+  if (dateStr === today) return "Today";
+  if (dateStr === yesterday) return "Yesterday";
+
+  return parseLocalDate(dateStr).toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
 }
 
 /**
@@ -80,14 +102,6 @@ export function computeLongestStreak(sessions: Session[]): number {
   return longest;
 }
 
-export function currentMilestoneIndex(streak: number): number {
-  let index = -1;
-  for (let i = 0; i < MILESTONES.length; i++) {
-    if (streak >= MILESTONES[i]) index = i;
-  }
-  return index;
-}
-
 export function ruleConsistency(sessions: Session[]) {
   const totalLogged = sessions.length;
   const daysFollowed = sessions.filter((s) => s.allPassed).length;
@@ -104,7 +118,7 @@ export type BrokenRuleStat = {
 /**
  * Counts, across the given sessions, how many times each rule (by id) was
  * logged as not-passed. `ruleTextById` lets callers label rules even if a
- * rule was later renamed or removed from its rule set.
+ * rule was later renamed or removed from its group.
  */
 export function mostBrokenRules(
   sessions: Session[],

@@ -102,7 +102,7 @@ export default function InsightsPage() {
           No insights yet
         </p>
         <p className="mt-1.5 text-sm text-muted">
-          Create a rule set and log a session to see your stats.
+          Create a group and log a session to see your stats.
         </p>
         <Link
           href="/rules"

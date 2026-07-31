@@ -66,7 +66,7 @@ export default function RulesPage() {
       {ruleSets.length === 0 ? (
         <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-surface px-6 py-12 text-center">
           <p className="text-base font-semibold text-foreground">
-            No rule sets yet
+            No groups yet
           </p>
           <p className="mt-1.5 text-sm text-muted">
             Build a checklist for any strategy or session — you define every
@@ -78,7 +78,7 @@ export default function RulesPage() {
             className="mt-5 flex items-center gap-2 rounded-xl bg-accent-blue px-5 py-3 text-sm font-semibold text-white active:opacity-80"
           >
             <Plus size={18} strokeWidth={2.5} />
-            Create your first rule set
+            Create your first group
           </button>
         </div>
       ) : (
@@ -92,7 +92,7 @@ export default function RulesPage() {
 
       <RuleSetForm
         open={creating}
-        title="New Rule Set"
+        title="New Group"
         submitLabel="Create"
         onSubmit={async (name) => {
           setCreating(false);

@@ -28,7 +28,7 @@ export function RuleSetSelector({
       >
         <ListChecks size={16} className="text-accent-blue" />
         <span className="max-w-[160px] truncate">
-          {active?.name ?? "Select rule set"}
+          {active?.name ?? "Select group"}
         </span>
         <ChevronDown size={16} className="text-muted" />
       </button>
@@ -38,7 +38,7 @@ export function RuleSetSelector({
           <div className="w-full max-w-[480px] rounded-t-3xl border-t border-border bg-surface-elevated p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border" />
             <h3 className="mb-4 text-lg font-semibold text-foreground">
-              Switch rule set
+              Switch group
             </h3>
             <div className="flex max-h-[45vh] flex-col gap-2 overflow-y-auto">
               {ruleSets.map((ruleSet) => (
@@ -71,7 +71,7 @@ export function RuleSetSelector({
               className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-dashed border-border py-3 text-sm font-semibold text-accent-blue"
             >
               <Plus size={16} strokeWidth={2.5} />
-              Manage rule sets
+              Manage groups
             </Link>
 
             <button
