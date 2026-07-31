@@ -5,6 +5,7 @@ import { DayNavigator } from "@/components/today/DayNavigator";
 import { DisciplineCard } from "@/components/today/DisciplineCard";
 import { PerformanceCard } from "@/components/today/PerformanceCard";
 import { useDayLog } from "@/hooks/useDayLog";
+import { useSheetOverlay } from "@/hooks/useSheetOverlay";
 import type { Rule, Session } from "@/lib/types";
 
 const CLOSE_MS = 280;
@@ -50,6 +51,9 @@ export function SessionEditorSheet({
     handleNo,
     handlePerformance,
   } = useDayLog(sortedRules, sessions, logSession, date);
+
+  // This component is only ever mounted while its sheet should be visible.
+  useSheetOverlay(true);
 
   useLayoutEffect(() => {
     if (prefersReducedMotion()) return;

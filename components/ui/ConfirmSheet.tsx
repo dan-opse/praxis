@@ -1,5 +1,7 @@
 "use client";
 
+import { useSheetOverlay } from "@/hooks/useSheetOverlay";
+
 type ConfirmSheetProps = {
   open: boolean;
   title: string;
@@ -21,6 +23,8 @@ export function ConfirmSheet({
   onConfirm,
   onCancel,
 }: ConfirmSheetProps) {
+  useSheetOverlay(open);
+
   if (!open) return null;
 
   return (

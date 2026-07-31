@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ListChecks, Plus } from "lucide-react";
 import type { RuleSet } from "@/lib/types";
+import { useSheetOverlay } from "@/hooks/useSheetOverlay";
 
 type RuleSetSelectorProps = {
   ruleSets: RuleSet[];
@@ -18,6 +19,8 @@ export function RuleSetSelector({
 }: RuleSetSelectorProps) {
   const [open, setOpen] = useState(false);
   const active = ruleSets.find((r) => r.id === activeRuleSetId);
+
+  useSheetOverlay(open);
 
   return (
     <>

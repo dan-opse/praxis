@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSheetOverlay } from "@/hooks/useSheetOverlay";
 
 type RuleSetFormProps = {
   open: boolean;
@@ -20,6 +21,8 @@ export function RuleSetForm({
   onCancel,
 }: RuleSetFormProps) {
   const [name, setName] = useState(initialName);
+
+  useSheetOverlay(open);
 
   if (!open) return null;
 

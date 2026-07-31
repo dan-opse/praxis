@@ -84,6 +84,28 @@ export function useRuleSets() {
     [refresh, setActiveRuleSetId]
   );
 
+  const createRuleSetWithRules = useCallback(
+    async (name: string, ruleTexts: string[]) => {
+      const now = new Date().toISOString();
+      const ruleSet: RuleSet = {
+        id: newId(),
+        name: name.trim(),
+        rules: ruleTexts.map((text, order) => ({
+          id: newId(),
+          text: text.trim(),
+          order,
+        })),
+        createdAt: now,
+        updatedAt: now,
+      };
+      await putRuleSet(ruleSet);
+      await refresh();
+      await setActiveRuleSetId(ruleSet.id);
+      return ruleSet;
+    },
+    [refresh, setActiveRuleSetId]
+  );
+
   const renameRuleSet = useCallback(
     async (id: string, name: string) => {
       const ruleSet = ruleSets.find((r) => r.id === id);
@@ -182,6 +204,7 @@ export function useRuleSets() {
     loading,
     setActiveRuleSetId,
     createRuleSet,
+    createRuleSetWithRules,
     renameRuleSet,
     removeRuleSet,
     addRule,

@@ -2,6 +2,7 @@
 
 import { Check, X } from "lucide-react";
 import { parseLocalDate } from "@/lib/streak";
+import { useSheetOverlay } from "@/hooks/useSheetOverlay";
 import type { Rule, Session } from "@/lib/types";
 
 const PERFORMANCE_LABEL: Record<string, string> = {
@@ -27,6 +28,8 @@ export function SessionDetailSheet({
   rules,
   onClose,
 }: SessionDetailSheetProps) {
+  useSheetOverlay(session !== null);
+
   if (!session) return null;
 
   const ruleTextById = new Map(rules.map((r) => [r.id, r.text]));

@@ -10,6 +10,7 @@ import {
   Settings,
   type LucideIcon,
 } from "lucide-react";
+import { useAnySheetOpen } from "@/hooks/useSheetOverlay";
 
 type NavItem = {
   href: string;
@@ -27,6 +28,13 @@ const NAV_ITEMS: NavItem[] = [
 
 export function BottomNav() {
   const pathname = usePathname();
+  const sheetOpen = useAnySheetOpen();
+
+  if (pathname.startsWith("/onboarding")) return null;
+
+  // A bottom sheet is covering the screen — hide the nav so it can never
+  // sit above (or intercept taps meant for) sheet actions like "Delete".
+  if (sheetOpen) return null;
 
   return (
     <nav
