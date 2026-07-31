@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { useRuleSets } from "@/hooks/useRuleSets";
 import { getSuggestedPresets } from "@/lib/strugglePresets";
 import { OnboardingProgress } from "@/components/onboarding/OnboardingProgress";
@@ -11,7 +10,6 @@ import { SetupStep } from "@/components/onboarding/SetupStep";
 import { ReviewStep } from "@/components/onboarding/ReviewStep";
 
 export default function OnboardingPage() {
-  const router = useRouter();
   const { createRuleSetWithRules } = useRuleSets();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -53,7 +51,6 @@ export default function OnboardingPage() {
 
   async function handleLockIn() {
     await createRuleSetWithRules("My rules", selectedRules);
-    router.replace("/");
   }
 
   return (

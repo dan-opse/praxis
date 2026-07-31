@@ -28,6 +28,19 @@ const ruleSetsCache: RuleSetsCache = {
   activeRuleSetId: null,
 };
 
+const listeners = new Set<() => void>();
+
+function notifyRuleSetsListeners() {
+  listeners.forEach((listener) => listener());
+}
+
+function subscribeRuleSets(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 export function useRuleSets() {
   const [ruleSets, setRuleSets] = useState<RuleSet[]>(ruleSetsCache.ruleSets);
   const [activeRuleSetId, setActiveRuleSetIdState] = useState<string | null>(
@@ -35,9 +48,16 @@ export function useRuleSets() {
   );
   const [loading, setLoading] = useState(!ruleSetsCache.loaded);
 
+  const syncFromCache = useCallback(() => {
+    setRuleSets(ruleSetsCache.ruleSets);
+    setActiveRuleSetIdState(ruleSetsCache.activeRuleSetId);
+    setLoading(!ruleSetsCache.loaded);
+  }, []);
+
+  useEffect(() => subscribeRuleSets(syncFromCache), [syncFromCache]);
+
   const refresh = useCallback(async () => {
     const [sets, appState] = await Promise.all([listRuleSets(), getAppState()]);
-    setRuleSets(sets);
 
     let nextActiveId = appState.activeRuleSetId;
     const stillExists = sets.some((s) => s.id === nextActiveId);
@@ -50,8 +70,7 @@ export function useRuleSets() {
     ruleSetsCache.loaded = true;
     ruleSetsCache.ruleSets = sets;
     ruleSetsCache.activeRuleSetId = nextActiveId;
-    setActiveRuleSetIdState(nextActiveId);
-    setLoading(false);
+    notifyRuleSetsListeners();
   }, []);
 
   useEffect(() => {
@@ -63,7 +82,7 @@ export function useRuleSets() {
   const setActiveRuleSetId = useCallback(async (id: string | null) => {
     await dbSetActiveRuleSetId(id);
     ruleSetsCache.activeRuleSetId = id;
-    setActiveRuleSetIdState(id);
+    notifyRuleSetsListeners();
   }, []);
 
   const createRuleSet = useCallback(
