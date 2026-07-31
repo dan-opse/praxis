@@ -1,0 +1,107 @@
+"use client";
+
+import { Check, ShieldCheck, X } from "lucide-react";
+import type { Rule } from "@/lib/types";
+
+type DisciplineCardProps = {
+  rules: Rule[];
+  checked: Record<string, boolean>;
+  onToggleRule: (ruleId: string) => void;
+  onYes: () => void;
+  onNo: () => void;
+};
+
+export function DisciplineCard({
+  rules,
+  checked,
+  onToggleRule,
+  onYes,
+  onNo,
+}: DisciplineCardProps) {
+  const confirmedCount = rules.filter((r) => checked[r.id]).length;
+  const hasRules = rules.length > 0;
+
+  return (
+    <div className="mt-6 rounded-2xl border border-border bg-surface p-4">
+      <div className="mb-3 flex items-center gap-2">
+        <ShieldCheck size={16} className="text-accent-blue" />
+        <span className="text-xs font-bold uppercase tracking-wide text-accent-blue">
+          Discipline
+        </span>
+        {hasRules ? (
+          <span className="ml-auto text-xs font-medium text-muted">
+            {confirmedCount}/{rules.length} confirmed
+          </span>
+        ) : null}
+      </div>
+
+      {hasRules ? (
+        <div className="mb-4 flex flex-col gap-2">
+          {rules.map((rule) => {
+            const isChecked = !!checked[rule.id];
+            return (
+              <button
+                key={rule.id}
+                type="button"
+                onClick={() => onToggleRule(rule.id)}
+                className="flex items-center gap-3 rounded-xl border border-border bg-surface-elevated px-3 py-2.5 text-left active:opacity-80"
+              >
+                <span
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 ${
+                    isChecked
+                      ? "border-accent-green bg-accent-green"
+                      : "border-border"
+                  }`}
+                >
+                  {isChecked ? (
+                    <Check size={13} strokeWidth={3} className="text-black" />
+                  ) : null}
+                </span>
+                <span
+                  className={`text-sm ${
+                    isChecked ? "text-foreground" : "text-foreground/90"
+                  }`}
+                >
+                  {rule.text}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="mb-4 rounded-xl border border-dashed border-border px-3 py-4 text-center text-sm text-muted">
+          This rule set has no rules yet. Add some from the Rules tab.
+        </p>
+      )}
+
+      <div className="border-t border-border pt-4">
+        <p className="text-base font-semibold text-foreground">
+          Did you follow all your rules today?
+        </p>
+        <p className="mt-0.5 text-sm text-muted">
+          Yes keeps your streak going. No resets it to zero.
+        </p>
+        <div className="mt-3 flex gap-3">
+          <button
+            type="button"
+            disabled={!hasRules}
+            onClick={onYes}
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent-green py-3 text-sm font-bold text-black disabled:opacity-40 active:opacity-80"
+          >
+            <Check size={18} strokeWidth={3} />
+            Yes
+          </button>
+          <button
+            type="button"
+            disabled={!hasRules}
+            onClick={onNo}
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-accent-red/50 bg-accent-red/10 py-3 text-sm font-bold text-accent-red disabled:opacity-40 active:opacity-80"
+          >
+            <X size={18} strokeWidth={3} />
+            No
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
