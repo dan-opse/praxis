@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRuleSets } from "@/hooks/useRuleSets";
 import { getSuggestedPresets } from "@/lib/strugglePresets";
 import { OnboardingProgress } from "@/components/onboarding/OnboardingProgress";
+import { OnboardingStepTransition } from "@/components/onboarding/OnboardingStepTransition";
 import { StruggleStep } from "@/components/onboarding/StruggleStep";
 import { SetupStep } from "@/components/onboarding/SetupStep";
 import { ReviewStep } from "@/components/onboarding/ReviewStep";
@@ -14,8 +15,14 @@ export default function OnboardingPage() {
   const { createRuleSetWithRules } = useRuleSets();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [direction, setDirection] = useState<"forward" | "back">("forward");
   const [selectedStruggles, setSelectedStruggles] = useState<string[]>([]);
   const [selectedRules, setSelectedRules] = useState<string[]>([]);
+
+  function goTo(next: 1 | 2 | 3) {
+    setDirection(next > step ? "forward" : "back");
+    setStep(next);
+  }
 
   function toggleStruggle(id: string) {
     setSelectedStruggles((prev) =>
@@ -27,7 +34,7 @@ export default function OnboardingPage() {
     // Re-derive suggestions each time struggles are confirmed, keeping the
     // rule selection in sync with the latest picks.
     setSelectedRules(getSuggestedPresets(selectedStruggles));
-    setStep(2);
+    goTo(2);
   }
 
   function toggleRule(text: string) {
@@ -53,32 +60,34 @@ export default function OnboardingPage() {
     <div>
       <OnboardingProgress step={step} />
 
-      {step === 1 ? (
-        <StruggleStep
-          selected={selectedStruggles}
-          onToggle={toggleStruggle}
-          onContinue={goToSetup}
-        />
-      ) : null}
+      <OnboardingStepTransition step={step} direction={direction}>
+        {step === 1 ? (
+          <StruggleStep
+            selected={selectedStruggles}
+            onToggle={toggleStruggle}
+            onContinue={goToSetup}
+          />
+        ) : null}
 
-      {step === 2 ? (
-        <SetupStep
-          suggestedPresets={getSuggestedPresets(selectedStruggles)}
-          selectedRules={selectedRules}
-          onToggleRule={toggleRule}
-          onAddCustomRule={addCustomRule}
-          onBack={() => setStep(1)}
-          onContinue={() => setStep(3)}
-        />
-      ) : null}
+        {step === 2 ? (
+          <SetupStep
+            suggestedPresets={getSuggestedPresets(selectedStruggles)}
+            selectedRules={selectedRules}
+            onToggleRule={toggleRule}
+            onAddCustomRule={addCustomRule}
+            onBack={() => goTo(1)}
+            onContinue={() => goTo(3)}
+          />
+        ) : null}
 
-      {step === 3 ? (
-        <ReviewStep
-          rules={selectedRules}
-          onBack={() => setStep(2)}
-          onLockIn={handleLockIn}
-        />
-      ) : null}
+        {step === 3 ? (
+          <ReviewStep
+            rules={selectedRules}
+            onBack={() => goTo(2)}
+            onLockIn={handleLockIn}
+          />
+        ) : null}
+      </OnboardingStepTransition>
     </div>
   );
 }
