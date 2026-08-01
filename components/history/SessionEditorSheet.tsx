@@ -46,6 +46,8 @@ export function SessionEditorSheet({
     session,
     checked,
     hasSession,
+    canLog,
+    logReason,
     handleToggleRule,
     handleYes,
     handleNo,
@@ -121,12 +123,14 @@ export function SessionEditorSheet({
             onToggleRule={handleToggleRule}
             onYes={handleYes}
             onNo={handleNo}
+            disabled={!canLog}
+            disabledReason={logReason}
             className="mt-0"
           />
           <PerformanceCard
             value={session?.performance}
             onChange={handlePerformance}
-            disabled={!hasSession}
+            disabled={!hasSession || !canLog}
           />
         </div>
 

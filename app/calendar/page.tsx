@@ -11,6 +11,7 @@ import { CalendarGrid } from "@/components/history/CalendarGrid";
 import { SessionList } from "@/components/history/SessionList";
 import { SessionEditorSheet } from "@/components/history/SessionEditorSheet";
 import { sessionsInMonth } from "@/lib/streak";
+import { isWeekendDate } from "@/lib/marketHours";
 import type { Session } from "@/lib/types";
 
 export default function CalendarPage() {
@@ -50,6 +51,7 @@ export default function CalendarPage() {
   }
 
   function handleSelectDate(date: string) {
+    if (isWeekendDate(date)) return;
     setSelectedDate(date);
   }
 

@@ -1,6 +1,11 @@
+"use client";
+
 import { Flame } from "lucide-react";
+import { isLoggingBlockedNow } from "@/lib/marketHours";
 
 export function StreakHero({ streak }: { streak: number }) {
+  const paused = isLoggingBlockedNow() && streak > 0;
+
   return (
     <div className="mt-6 flex flex-col items-center text-center">
       <div className="relative mb-1 flex h-16 w-16 items-center justify-center">
@@ -18,7 +23,11 @@ export function StreakHero({ streak }: { streak: number }) {
       <div className="mt-1 text-lg font-semibold text-foreground">
         Day Streak
       </div>
-      <p className="mt-0.5 text-sm text-muted">Days you followed your rules</p>
+      <p className="mt-0.5 text-sm text-muted">
+        {paused
+          ? "Streak paused — picks up Monday"
+          : "Days you followed your rules"}
+      </p>
     </div>
   );
 }

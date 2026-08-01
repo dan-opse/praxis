@@ -1,7 +1,8 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { toLocalDateString, todayLocalDateString } from "@/lib/streak";
+import { isWeekendDate, latestLoggableDate } from "@/lib/marketHours";
+import { toLocalDateString } from "@/lib/streak";
 import type { Session } from "@/lib/types";
 
 const WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -33,7 +34,7 @@ export function CalendarGrid({
   onNextMonth,
 }: CalendarGridProps) {
   const sessionByDate = new Map(sessions.map((s) => [s.date, s]));
-  const today = todayLocalDateString();
+  const today = latestLoggableDate();
   const monthLabel = `${year}-${String(month + 1).padStart(2, "0")}`;
 
   const firstOfMonth = new Date(year, month, 1);
@@ -91,29 +92,38 @@ export function CalendarGrid({
           const isToday = date === today;
           const isSelected = date === selectedDate;
           const hasSession = !!session;
+          const isWeekend = isWeekendDate(date);
 
           let tileClass =
-            "flex aspect-square w-full flex-col items-center justify-start gap-0.5 rounded-[10px] px-0.5 pt-1.5 text-center active:opacity-80 ";
+            "flex aspect-square w-full flex-col items-center justify-start gap-0.5 rounded-[10px] px-0.5 pt-1.5 text-center ";
+
+          if (isWeekend) {
+            tileClass += "cursor-default opacity-40 ";
+          } else {
+            tileClass += "active:opacity-80 ";
+          }
 
           if (hasSession) {
             tileClass += session.allPassed
               ? "bg-calendar-pass-bg"
               : "bg-calendar-fail-bg";
-          } else if (isSelected) {
+          } else if (isSelected && !isWeekend) {
             tileClass += "bg-accent-blue/15 ring-1 ring-accent-blue";
-          } else if (isToday) {
+          } else if (isToday && !isWeekend) {
             tileClass += "ring-1 ring-accent-blue/50";
           }
 
-          if (isSelected && hasSession) {
+          if (isSelected && hasSession && !isWeekend) {
             tileClass += " ring-2 ring-accent-blue";
           }
 
-          const dayNumberClass = hasSession
-            ? "text-foreground"
-            : isToday
+          const dayNumberClass = isWeekend
+            ? "text-muted"
+            : hasSession
               ? "text-foreground"
-              : "text-muted";
+              : isToday
+                ? "text-foreground"
+                : "text-muted";
 
           const rulesLabel = session ? sessionLabel(session) : null;
 
@@ -121,13 +131,17 @@ export function CalendarGrid({
             <button
               key={date}
               type="button"
-              onClick={() => onSelectDate(date)}
+              disabled={isWeekend}
+              onClick={() => {
+                if (!isWeekend) onSelectDate(date);
+              }}
               className={tileClass}
+              aria-disabled={isWeekend}
             >
               <span className={`text-xs font-medium leading-none ${dayNumberClass}`}>
                 {dayNumber}
               </span>
-              {rulesLabel && session ? (
+              {rulesLabel && session && !isWeekend ? (
                 <span
                   className={`text-[10px] font-semibold leading-tight ${
                     session.allPassed

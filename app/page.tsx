@@ -12,7 +12,8 @@ import { DayNavigator } from "@/components/today/DayNavigator";
 import { StreakHero } from "@/components/today/StreakHero";
 import { DisciplineCard } from "@/components/today/DisciplineCard";
 import { PerformanceCard } from "@/components/today/PerformanceCard";
-import { todayLocalDateString } from "@/lib/streak";
+import { MarketStatusBanner } from "@/components/today/MarketStatusBanner";
+import { latestLoggableDate } from "@/lib/marketHours";
 
 export default function TodayPage() {
   const { ruleSets, activeRuleSetId, activeRuleSet, loading, setActiveRuleSetId } =
@@ -22,7 +23,7 @@ export default function TodayPage() {
     activeRuleSet?.name
   );
   const { currentStreak } = useStreak(sessions);
-  const [selectedDate, setSelectedDate] = useState(todayLocalDateString);
+  const [selectedDate, setSelectedDate] = useState(latestLoggableDate);
 
   const rules = activeRuleSet
     ? [...activeRuleSet.rules].sort((a, b) => a.order - b.order)
@@ -32,6 +33,8 @@ export default function TodayPage() {
     session: selectedSession,
     checked,
     hasSession,
+    canLog,
+    logReason,
     handleToggleRule,
     handleYes,
     handleNo,
@@ -69,6 +72,7 @@ export default function TodayPage() {
         activeRuleSetId={activeRuleSetId}
         onChange={setActiveRuleSetId}
       />
+      <MarketStatusBanner />
       <DayNavigator
         date={selectedDate}
         onDateChange={setSelectedDate}
@@ -82,11 +86,13 @@ export default function TodayPage() {
         onToggleRule={handleToggleRule}
         onYes={handleYes}
         onNo={handleNo}
+        disabled={!canLog}
+        disabledReason={logReason}
       />
       <PerformanceCard
         value={selectedSession?.performance}
         onChange={handlePerformance}
-        disabled={!hasSession}
+        disabled={!hasSession || !canLog}
       />
     </div>
   );

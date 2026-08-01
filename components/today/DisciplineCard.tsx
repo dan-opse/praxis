@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, ShieldCheck, X } from "lucide-react";
+import type { CanLogReason } from "@/lib/marketHours";
 import type { Rule } from "@/lib/types";
 
 type DisciplineCardProps = {
@@ -10,8 +11,20 @@ type DisciplineCardProps = {
   onToggleRule: (ruleId: string) => void;
   onYes: () => void;
   onNo: () => void;
+  disabled?: boolean;
+  disabledReason?: CanLogReason;
   className?: string;
 };
+
+function disabledMessage(reason: CanLogReason | undefined): string {
+  if (reason === "weekend") {
+    return "Weekends aren't loggable days. Pick a weekday to log or edit.";
+  }
+  if (reason === "future") {
+    return "You can't log a future trading day.";
+  }
+  return "Logging isn't available for this day.";
+}
 
 export function DisciplineCard({
   rules,
@@ -20,6 +33,8 @@ export function DisciplineCard({
   onToggleRule,
   onYes,
   onNo,
+  disabled = false,
+  disabledReason,
   className = "mt-6",
 }: DisciplineCardProps) {
   const confirmedCount = rules.filter((r) => checked[r.id]).length;
@@ -28,6 +43,7 @@ export function DisciplineCard({
     hasSession && hasRules && rules.every((rule) => checked[rule.id]);
   const noSelected =
     hasSession && hasRules && rules.every((rule) => !checked[rule.id]);
+  const inputsDisabled = disabled || !hasRules;
 
   return (
     <div className={`${className} rounded-2xl border border-border bg-surface p-4`}>
@@ -43,6 +59,12 @@ export function DisciplineCard({
         ) : null}
       </div>
 
+      {disabled ? (
+        <p className="mb-4 rounded-xl border border-dashed border-border px-3 py-3 text-sm text-muted">
+          {disabledMessage(disabledReason)}
+        </p>
+      ) : null}
+
       {hasRules ? (
         <div className="mb-4 flex flex-col gap-2">
           {rules.map((rule) => {
@@ -51,8 +73,9 @@ export function DisciplineCard({
               <button
                 key={rule.id}
                 type="button"
+                disabled={disabled}
                 onClick={() => onToggleRule(rule.id)}
-                className="flex items-center gap-3 rounded-xl border border-border bg-surface-elevated px-3 py-2.5 text-left active:opacity-80"
+                className="flex items-center gap-3 rounded-xl border border-border bg-surface-elevated px-3 py-2.5 text-left disabled:opacity-40 active:opacity-80"
               >
                 <span
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 ${
@@ -87,16 +110,18 @@ export function DisciplineCard({
           Did you follow all your rules today?
         </p>
         <p className="mt-0.5 text-sm text-muted">
-          {yesSelected
-            ? "Logged — your streak continues."
-            : noSelected
-              ? "Logged — streak resets to zero."
-              : "Yes keeps your streak going. No resets it to zero."}
+          {disabled
+            ? disabledMessage(disabledReason)
+            : yesSelected
+              ? "Logged — your streak continues."
+              : noSelected
+                ? "Logged — streak resets to zero."
+                : "Yes keeps your streak going. No resets it to zero."}
         </p>
         <div className="mt-3 flex gap-3">
           <button
             type="button"
-            disabled={!hasRules}
+            disabled={inputsDisabled}
             onClick={onYes}
             className={`flex flex-1 items-center justify-center gap-2 rounded-xl border py-3 text-sm font-bold disabled:opacity-40 active:opacity-80 ${
               yesSelected
@@ -109,7 +134,7 @@ export function DisciplineCard({
           </button>
           <button
             type="button"
-            disabled={!hasRules}
+            disabled={inputsDisabled}
             onClick={onNo}
             className={`flex flex-1 items-center justify-center gap-2 rounded-xl border py-3 text-sm font-bold disabled:opacity-40 active:opacity-80 ${
               noSelected

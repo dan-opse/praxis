@@ -2,13 +2,8 @@
 
 import { useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import {
-  addDaysToDateString,
-  formatDisplayDate,
-  isFutureDate,
-  parseLocalDate,
-  todayLocalDateString,
-} from "@/lib/streak";
+import { addTradingDays, latestLoggableDate } from "@/lib/marketHours";
+import { formatDisplayDate, parseLocalDate } from "@/lib/streak";
 
 type DayNavigatorProps = {
   date: string;
@@ -22,16 +17,16 @@ export function DayNavigator({
   className = "",
 }: DayNavigatorProps) {
   const touchStartX = useRef<number | null>(null);
-  const today = todayLocalDateString();
-  const canGoForward = date < today;
+  const latest = latestLoggableDate();
+  const canGoForward = date < latest;
 
   function goBack() {
-    onDateChange(addDaysToDateString(date, -1));
+    onDateChange(addTradingDays(date, -1));
   }
 
   function goForward() {
-    const next = addDaysToDateString(date, 1);
-    if (!isFutureDate(next)) {
+    const next = addTradingDays(date, 1);
+    if (next <= latest) {
       onDateChange(next);
     }
   }
@@ -66,7 +61,7 @@ export function DayNavigator({
         <p className="truncate text-sm font-semibold text-foreground">
           {formatDisplayDate(date)}
         </p>
-        {date !== today ? (
+        {date !== latest ? (
           <p className="truncate text-xs text-muted">
             {parseLocalDate(date).toLocaleDateString(undefined, {
               month: "long",

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { listSessionsForRuleSet, putSession } from "@/lib/db";
-import { todayLocalDateString } from "@/lib/streak";
+import { canLogSession, latestLoggableDate } from "@/lib/marketHours";
 import type { Performance, RuleResult, Session } from "@/lib/types";
 
 function newId(): string {
@@ -43,7 +43,7 @@ export function useSessions(ruleSetId: string | null, ruleSetName?: string) {
   }, [refresh]);
 
   const todaysSession =
-    sessions.find((s) => s.date === todayLocalDateString()) ?? null;
+    sessions.find((s) => s.date === latestLoggableDate()) ?? null;
 
   const logSession = useCallback(
     async (
@@ -51,7 +51,8 @@ export function useSessions(ruleSetId: string | null, ruleSetName?: string) {
       options?: { performance?: Performance; date?: string }
     ) => {
       if (!ruleSetId) return;
-      const date = options?.date ?? todayLocalDateString();
+      const date = options?.date ?? latestLoggableDate();
+      if (!canLogSession(date).allowed) return;
       const existing = sessions.find((s) => s.date === date);
       const allPassed =
         ruleResults.length > 0 && ruleResults.every((r) => r.passed);

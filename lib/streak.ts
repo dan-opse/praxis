@@ -1,4 +1,5 @@
 import type { Session } from "./types";
+import { isWeekendDate, latestLoggableDate } from "./marketHours";
 
 export function toLocalDateString(date: Date): string {
   const y = date.getFullYear();
@@ -27,11 +28,14 @@ export function isFutureDate(dateStr: string): boolean {
 }
 
 export function formatDisplayDate(dateStr: string): string {
-  const today = todayLocalDateString();
-  const yesterday = addDaysToDateString(today, -1);
+  const today = latestLoggableDate();
+  let prevTrading = addDaysToDateString(today, -1);
+  while (isWeekendDate(prevTrading)) {
+    prevTrading = addDaysToDateString(prevTrading, -1);
+  }
 
   if (dateStr === today) return "Today";
-  if (dateStr === yesterday) return "Yesterday";
+  if (dateStr === prevTrading) return "Yesterday";
 
   return parseLocalDate(dateStr).toLocaleDateString(undefined, {
     weekday: "short",
@@ -41,23 +45,47 @@ export function formatDisplayDate(dateStr: string): string {
 }
 
 /**
- * Consecutive days ending today (or yesterday, if today has no session yet)
- * where a session was logged with allPassed === true. Any missed day or a
+ * Two trading days are consecutive if every calendar day between them
+ * is a weekend (Sat/Sun). Same day returns true.
+ */
+export function areConsecutiveTradingDays(
+  earlier: string,
+  later: string
+): boolean {
+  if (earlier === later) return true;
+  if (earlier > later) return false;
+
+  let cursor = addDaysToDateString(earlier, 1);
+  while (cursor < later) {
+    if (!isWeekendDate(cursor)) return false;
+    cursor = addDaysToDateString(cursor, 1);
+  }
+  return cursor === later;
+}
+
+/**
+ * Consecutive trading days ending at latestLoggableDate (or the previous
+ * trading day if that session isn't logged yet) where a session was logged
+ * with allPassed === true. Weekends are skipped. Any missed weekday or a
  * failed session breaks the streak.
  */
 export function computeCurrentStreak(
   sessions: Session[],
-  today: Date = new Date()
+  now: Date = new Date()
 ): number {
   const byDate = new Map(sessions.map((s) => [s.date, s]));
   let streak = 0;
-  const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  let cursor = latestLoggableDate(now);
   let isFirstDay = true;
 
   // Safety cap to avoid infinite loops on corrupt data.
   for (let i = 0; i < 3650; i++) {
-    const dateStr = toLocalDateString(cursor);
-    const session = byDate.get(dateStr);
+    if (isWeekendDate(cursor)) {
+      cursor = addDaysToDateString(cursor, -1);
+      continue;
+    }
+
+    const session = byDate.get(cursor);
 
     if (session) {
       if (session.allPassed) {
@@ -70,7 +98,7 @@ export function computeCurrentStreak(
     }
 
     isFirstDay = false;
-    cursor.setDate(cursor.getDate() - 1);
+    cursor = addDaysToDateString(cursor, -1);
   }
 
   return streak;
@@ -80,23 +108,25 @@ export function computeLongestStreak(sessions: Session[]): number {
   const passedDates = sessions
     .filter((s) => s.allPassed)
     .map((s) => s.date)
+    .filter((d) => !isWeekendDate(d))
     .sort();
 
   let longest = 0;
   let current = 0;
-  let prevTime: number | null = null;
+  let prevDate: string | null = null;
 
   for (const dateStr of passedDates) {
-    const time = parseLocalDate(dateStr).getTime();
-    if (prevTime === null) {
+    if (prevDate === null) {
       current = 1;
+    } else if (dateStr === prevDate) {
+      continue;
+    } else if (areConsecutiveTradingDays(prevDate, dateStr)) {
+      current++;
     } else {
-      const diffDays = Math.round((time - prevTime) / 86_400_000);
-      if (diffDays === 0) continue;
-      current = diffDays === 1 ? current + 1 : 1;
+      current = 1;
     }
     longest = Math.max(longest, current);
-    prevTime = time;
+    prevDate = dateStr;
   }
 
   return longest;
