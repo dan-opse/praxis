@@ -5,16 +5,11 @@ import {
   deleteRuleSet as dbDeleteRuleSet,
   getAppState,
   listRuleSets,
+  newId,
   putRuleSet,
   setActiveRuleSetId as dbSetActiveRuleSetId,
 } from "@/lib/db";
 import type { Rule, RuleSet } from "@/lib/types";
-
-function newId(): string {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
 
 type RuleSetsCache = {
   loaded: boolean;
@@ -230,6 +225,5 @@ export function useRuleSets() {
     updateRule,
     deleteRule,
     moveRule,
-    refresh,
   };
 }

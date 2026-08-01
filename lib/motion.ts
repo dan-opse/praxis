@@ -1,7 +1,7 @@
-export const MOTION_EASING = "cubic-bezier(0.32, 0.72, 0, 1)";
-export const STEP_ENTER_MS = 280;
-export const STAGGER_MS = 45;
-export const STAGGER_ITEM_MS = 220;
+const MOTION_EASING = "cubic-bezier(0.32, 0.72, 0, 1)";
+const STEP_ENTER_MS = 280;
+const STAGGER_MS = 45;
+const STAGGER_ITEM_MS = 220;
 
 export function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;

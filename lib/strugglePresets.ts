@@ -1,6 +1,6 @@
 import { PRESET_RULES } from "./presetRules";
 
-export type Struggle = {
+type Struggle = {
   id: string;
   label: string;
   presets: readonly (typeof PRESET_RULES)[number][];

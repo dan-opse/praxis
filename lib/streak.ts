@@ -1,31 +1,9 @@
 import type { Session } from "./types";
+import {
+  addDaysToDateString,
+  parseLocalDate,
+} from "./date";
 import { isWeekendDate, latestLoggableDate } from "./marketHours";
-
-export function toLocalDateString(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-export function parseLocalDate(dateStr: string): Date {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  return new Date(y, (m ?? 1) - 1, d ?? 1);
-}
-
-export function todayLocalDateString(): string {
-  return toLocalDateString(new Date());
-}
-
-export function addDaysToDateString(dateStr: string, days: number): string {
-  const date = parseLocalDate(dateStr);
-  date.setDate(date.getDate() + days);
-  return toLocalDateString(date);
-}
-
-export function isFutureDate(dateStr: string): boolean {
-  return dateStr > todayLocalDateString();
-}
 
 export function formatDisplayDate(dateStr: string): string {
   const today = latestLoggableDate();
@@ -34,7 +12,13 @@ export function formatDisplayDate(dateStr: string): string {
     prevTrading = addDaysToDateString(prevTrading, -1);
   }
 
-  if (dateStr === today) return "Today";
+  if (dateStr === today) {
+    return parseLocalDate(dateStr).toLocaleDateString(undefined, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+    });
+  }
   if (dateStr === prevTrading) return "Yesterday";
 
   return parseLocalDate(dateStr).toLocaleDateString(undefined, {

@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { BottomNav } from "./BottomNav";
 import { PageTransition } from "./PageTransition";
 import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
+import { WeekendRelaxModal } from "@/components/today/WeekendRelaxModal";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -23,6 +24,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       <BottomNav />
+      <WeekendRelaxModal />
     </div>
   );
 }

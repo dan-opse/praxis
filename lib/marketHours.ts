@@ -1,25 +1,12 @@
+import {
+  addDaysToDateString,
+  parseLocalDate,
+} from "./date";
+
 /** Reserved for future US futures holiday support. */
 export const HOLIDAYS: string[] = [];
 
 const ET = "America/New_York";
-
-function parseDate(dateStr: string): Date {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  return new Date(y, (m ?? 1) - 1, d ?? 1);
-}
-
-function toDateString(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function addDays(dateStr: string, days: number): string {
-  const date = parseDate(dateStr);
-  date.setDate(date.getDate() + days);
-  return toDateString(date);
-}
 
 type EtParts = {
   year: number;
@@ -80,7 +67,7 @@ export function todayEtDateString(now: Date = new Date()): string {
 
 /** True if the YYYY-MM-DD string falls on Saturday or Sunday. */
 export function isWeekendDate(dateStr: string): boolean {
-  const date = parseDate(dateStr);
+  const date = parseLocalDate(dateStr);
   const day = date.getDay();
   return day === 0 || day === 6;
 }
@@ -115,17 +102,17 @@ export function latestLoggableDate(now: Date = new Date()): string {
 
   if (parts.weekday === 6) {
     // Saturday → Friday
-    return addDays(today, -1);
+    return addDaysToDateString(today, -1);
   }
 
   if (parts.weekday === 0) {
     // Sunday
     if (parts.hour < 18) {
       // Before 6pm → Friday
-      return addDays(today, -2);
+      return addDaysToDateString(today, -2);
     }
     // 6:00pm onward → Monday
-    return addDays(today, 1);
+    return addDaysToDateString(today, 1);
   }
 
   // Monday–Friday
@@ -144,7 +131,7 @@ export function addTradingDays(dateStr: string, days: number): string {
   let cursor = dateStr;
 
   while (remaining > 0) {
-    cursor = addDays(cursor, step);
+    cursor = addDaysToDateString(cursor, step);
     if (!isWeekendDate(cursor)) {
       remaining--;
     }

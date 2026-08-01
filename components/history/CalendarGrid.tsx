@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { isWeekendDate, latestLoggableDate } from "@/lib/marketHours";
-import { toLocalDateString } from "@/lib/streak";
+import { toLocalDateString } from "@/lib/date";
 import type { Session } from "@/lib/types";
 
 const WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];

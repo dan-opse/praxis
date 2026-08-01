@@ -3,7 +3,8 @@
 import { useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { addTradingDays, latestLoggableDate } from "@/lib/marketHours";
-import { formatDisplayDate, parseLocalDate } from "@/lib/streak";
+import { parseLocalDate } from "@/lib/date";
+import { formatDisplayDate } from "@/lib/streak";
 
 type DayNavigatorProps = {
   date: string;

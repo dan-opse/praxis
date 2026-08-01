@@ -25,6 +25,13 @@ interface PraxisDB extends DBSchema {
 
 let dbPromise: Promise<IDBPDatabase<PraxisDB>> | null = null;
 
+/** RFC4122 v4 id with a safe fallback for non-secure contexts. */
+export function newId(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 function getDB() {
   if (typeof window === "undefined") {
     throw new Error("IndexedDB is only available in the browser");
@@ -53,11 +60,6 @@ export async function listRuleSets(): Promise<RuleSet[]> {
   const db = await getDB();
   const all = await db.getAll("ruleSets");
   return all.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-}
-
-export async function getRuleSet(id: string): Promise<RuleSet | undefined> {
-  const db = await getDB();
-  return db.get("ruleSets", id);
 }
 
 export async function putRuleSet(ruleSet: RuleSet): Promise<void> {
@@ -97,22 +99,9 @@ export async function listSessionsForRuleSet(
   return all.sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export async function getSessionForRuleSetAndDate(
-  ruleSetId: string,
-  date: string
-): Promise<Session | undefined> {
-  const db = await getDB();
-  return db.getFromIndex("sessions", "by-ruleSetId-date", [ruleSetId, date]);
-}
-
 export async function putSession(session: Session): Promise<void> {
   const db = await getDB();
   await db.put("sessions", session);
-}
-
-export async function deleteSession(id: string): Promise<void> {
-  const db = await getDB();
-  await db.delete("sessions", id);
 }
 
 const APP_STATE_ID = "singleton" as const;

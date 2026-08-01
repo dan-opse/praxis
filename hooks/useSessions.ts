@@ -1,15 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { listSessionsForRuleSet, putSession } from "@/lib/db";
+import { listSessionsForRuleSet, newId, putSession } from "@/lib/db";
 import { canLogSession, latestLoggableDate } from "@/lib/marketHours";
 import type { Performance, RuleResult, Session } from "@/lib/types";
-
-function newId(): string {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
 
 const sessionsCache = new Map<string, Session[]>();
 
@@ -42,9 +36,6 @@ export function useSessions(ruleSetId: string | null, ruleSetName?: string) {
     refresh();
   }, [refresh]);
 
-  const todaysSession =
-    sessions.find((s) => s.date === latestLoggableDate()) ?? null;
-
   const logSession = useCallback(
     async (
       ruleResults: RuleResult[],
@@ -75,21 +66,9 @@ export function useSessions(ruleSetId: string | null, ruleSetName?: string) {
     [ruleSetId, ruleSetName, sessions, refresh]
   );
 
-  const setPerformance = useCallback(
-    async (performance: Performance | undefined) => {
-      if (!todaysSession) return;
-      await putSession({ ...todaysSession, performance });
-      await refresh();
-    },
-    [todaysSession, refresh]
-  );
-
   return {
     sessions,
-    todaysSession,
     loading,
     logSession,
-    setPerformance,
-    refresh,
   };
 }

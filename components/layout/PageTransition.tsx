@@ -2,12 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef } from "react";
+import { prefersReducedMotion } from "@/lib/motion";
 
 const FADE_MS = 200;
-
-function prefersReducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

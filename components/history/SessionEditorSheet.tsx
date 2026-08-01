@@ -6,6 +6,7 @@ import { DisciplineCard } from "@/components/today/DisciplineCard";
 import { PerformanceCard } from "@/components/today/PerformanceCard";
 import { useDayLog } from "@/hooks/useDayLog";
 import { useSheetOverlay } from "@/hooks/useSheetOverlay";
+import { prefersReducedMotion } from "@/lib/motion";
 import type { Rule, Session } from "@/lib/types";
 
 const CLOSE_MS = 280;
@@ -25,10 +26,6 @@ type SessionEditorSheetProps = {
   onDateChange: (date: string) => void;
   onClose: () => void;
 };
-
-function prefersReducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 export function SessionEditorSheet({
   date,

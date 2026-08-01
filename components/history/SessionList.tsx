@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, X } from "lucide-react";
-import { parseLocalDate } from "@/lib/streak";
+import { parseLocalDate } from "@/lib/date";
 import type { Session } from "@/lib/types";
 
 export function SessionList({
