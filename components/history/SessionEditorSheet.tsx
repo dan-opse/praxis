@@ -25,6 +25,7 @@ type SessionEditorSheetProps = {
   logSession: LogSession;
   onDateChange: (date: string) => void;
   onClose: () => void;
+  ruleSetId?: string | null;
 };
 
 export function SessionEditorSheet({
@@ -34,6 +35,7 @@ export function SessionEditorSheet({
   logSession,
   onDateChange,
   onClose,
+  ruleSetId = null,
 }: SessionEditorSheetProps) {
   const backdropRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -123,6 +125,8 @@ export function SessionEditorSheet({
             disabled={!canLog}
             disabledReason={logReason}
             className="mt-0"
+            ruleSetId={ruleSetId}
+            date={date}
           />
           <PerformanceCard
             value={session?.performance}

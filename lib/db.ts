@@ -1,8 +1,8 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import type { AppState, RuleSet, Session } from "./types";
+import type { AppState, RuleSet, Session, Violation } from "./types";
 
 const DB_NAME = "praxis";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 interface PraxisDB extends DBSchema {
   ruleSets: {
@@ -20,6 +20,14 @@ interface PraxisDB extends DBSchema {
   appState: {
     key: string;
     value: AppState;
+  };
+  violations: {
+    key: string;
+    value: Violation;
+    indexes: {
+      "by-ruleSetId": string;
+      "by-ruleId-date": [string, string];
+    };
   };
 }
 
@@ -50,6 +58,11 @@ function getDB() {
         if (!db.objectStoreNames.contains("appState")) {
           db.createObjectStore("appState", { keyPath: "id" });
         }
+        if (!db.objectStoreNames.contains("violations")) {
+          const store = db.createObjectStore("violations", { keyPath: "id" });
+          store.createIndex("by-ruleSetId", "ruleSetId");
+          store.createIndex("by-ruleId-date", ["ruleId", "date"]);
+        }
       },
     });
   }
@@ -69,15 +82,19 @@ export async function putRuleSet(ruleSet: RuleSet): Promise<void> {
 
 export async function deleteRuleSet(id: string): Promise<void> {
   const db = await getDB();
-  const tx = db.transaction(["ruleSets", "sessions"], "readwrite");
+  const tx = db.transaction(["ruleSets", "sessions", "violations"], "readwrite");
   await tx.objectStore("ruleSets").delete(id);
-  const sessionsStore = tx.objectStore("sessions");
-  const index = sessionsStore.index("by-ruleSetId");
-  let cursor = await index.openCursor(IDBKeyRange.only(id));
-  while (cursor) {
-    await cursor.delete();
-    cursor = await cursor.continue();
+
+  for (const storeName of ["sessions", "violations"] as const) {
+    const store = tx.objectStore(storeName);
+    const index = store.index("by-ruleSetId");
+    let cursor = await index.openCursor(IDBKeyRange.only(id));
+    while (cursor) {
+      await cursor.delete();
+      cursor = await cursor.continue();
+    }
   }
+
   await tx.done;
 }
 
@@ -102,6 +119,43 @@ export async function listSessionsForRuleSet(
 export async function putSession(session: Session): Promise<void> {
   const db = await getDB();
   await db.put("sessions", session);
+}
+
+export async function listViolations(): Promise<Violation[]> {
+  const db = await getDB();
+  const all = await db.getAll("violations");
+  return all.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export async function listViolationsForRuleSet(
+  ruleSetId: string
+): Promise<Violation[]> {
+  const db = await getDB();
+  const all = await db.getAllFromIndex(
+    "violations",
+    "by-ruleSetId",
+    ruleSetId
+  );
+  return all.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Looks up an existing violation for a specific rule on a specific day. */
+export async function getViolationForRuleDate(
+  ruleId: string,
+  date: string
+): Promise<Violation | undefined> {
+  const db = await getDB();
+  return db.getFromIndex("violations", "by-ruleId-date", [ruleId, date]);
+}
+
+export async function putViolation(violation: Violation): Promise<void> {
+  const db = await getDB();
+  await db.put("violations", violation);
+}
+
+export async function deleteViolation(id: string): Promise<void> {
+  const db = await getDB();
+  await db.delete("violations", id);
 }
 
 const APP_STATE_ID = "singleton" as const;

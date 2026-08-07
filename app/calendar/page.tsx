@@ -122,6 +122,7 @@ export default function CalendarPage() {
           logSession={logSession}
           onDateChange={setSelectedDate}
           onClose={() => setSelectedDate(null)}
+          ruleSetId={activeRuleSet.id}
         />
       ) : null}
     </div>

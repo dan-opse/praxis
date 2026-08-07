@@ -1,9 +1,21 @@
 "use client";
 
-import { Flame } from "lucide-react";
+import Link from "next/link";
+import { Flame, TriangleAlert } from "lucide-react";
 import { isLoggingBlockedNow } from "@/lib/marketHours";
 
-export function StreakHero({ streak }: { streak: number }) {
+export type WorstRuleInfo = {
+  text: string;
+  brokenCount: number;
+};
+
+export function StreakHero({
+  streak,
+  worstRule,
+}: {
+  streak: number;
+  worstRule?: WorstRuleInfo | null;
+}) {
   const paused = isLoggingBlockedNow() && streak > 0;
 
   return (
@@ -28,6 +40,18 @@ export function StreakHero({ streak }: { streak: number }) {
           ? "Streak paused — picks up Monday"
           : "Days you followed your rules"}
       </p>
+
+      {worstRule && worstRule.brokenCount > 0 ? (
+        <Link
+          href="/insights"
+          className="mt-3 flex max-w-full items-center gap-1.5 rounded-full border border-accent-red/30 bg-accent-red/10 px-3 py-1.5 text-xs font-semibold text-accent-red active:opacity-70"
+        >
+          <TriangleAlert size={13} strokeWidth={2.5} className="shrink-0" />
+          <span className="min-w-0 truncate">
+            {worstRule.text} broken {worstRule.brokenCount}x in 7 days
+          </span>
+        </Link>
+      ) : null}
     </div>
   );
 }

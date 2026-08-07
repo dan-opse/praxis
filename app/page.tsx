@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ListChecks } from "lucide-react";
+import { CalendarClock, ListChecks } from "lucide-react";
 import { useRuleSets } from "@/hooks/useRuleSets";
 import { useSessions } from "@/hooks/useSessions";
 import { useStreak } from "@/hooks/useStreak";
@@ -14,6 +14,7 @@ import { DisciplineCard } from "@/components/today/DisciplineCard";
 import { PerformanceCard } from "@/components/today/PerformanceCard";
 import { MarketStatusBanner } from "@/components/today/MarketStatusBanner";
 import { latestLoggableDate } from "@/lib/marketHours";
+import { findWorstRule, ruleAdherence } from "@/lib/analytics";
 
 export default function TodayPage() {
   const { ruleSets, activeRuleSetId, activeRuleSet, loading, setActiveRuleSetId } =
@@ -25,9 +26,21 @@ export default function TodayPage() {
   const { currentStreak } = useStreak(sessions);
   const [selectedDate, setSelectedDate] = useState(latestLoggableDate);
 
-  const rules = activeRuleSet
-    ? [...activeRuleSet.rules].sort((a, b) => a.order - b.order)
-    : [];
+  const rules = useMemo(
+    () =>
+      activeRuleSet
+        ? [...activeRuleSet.rules].sort((a, b) => a.order - b.order)
+        : [],
+    [activeRuleSet]
+  );
+
+  const worstRuleThisWeek = useMemo(() => {
+    const stats = ruleAdherence(sessions, rules, 7);
+    const worst = findWorstRule(stats);
+    return worst
+      ? { text: worst.text, brokenCount: worst.brokenCount }
+      : null;
+  }, [sessions, rules]);
 
   const {
     session: selectedSession,
@@ -78,7 +91,7 @@ export default function TodayPage() {
         onDateChange={setSelectedDate}
         className="mt-4"
       />
-      <StreakHero streak={currentStreak} />
+      <StreakHero streak={currentStreak} worstRule={worstRuleThisWeek} />
       <DisciplineCard
         rules={rules}
         checked={checked}
@@ -88,12 +101,22 @@ export default function TodayPage() {
         onNo={handleNo}
         disabled={!canLog}
         disabledReason={logReason}
+        ruleSetId={activeRuleSetId}
+        date={selectedDate}
       />
       <PerformanceCard
         value={selectedSession?.performance}
         onChange={handlePerformance}
         disabled={!hasSession || !canLog}
       />
+
+      <Link
+        href="/report"
+        className="mt-4 flex items-center justify-center gap-2 rounded-2xl border border-dashed border-border py-3 text-sm font-semibold text-accent-blue active:opacity-70"
+      >
+        <CalendarClock size={16} />
+        This week&apos;s report card
+      </Link>
     </div>
   );
 }

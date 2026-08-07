@@ -88,6 +88,50 @@ export function computeCurrentStreak(
   return streak;
 }
 
+/**
+ * Same grace/weekend rules as {@link computeCurrentStreak}, but scoped to a
+ * single rule: consecutive trading days ending "now" where that rule was
+ * logged as passed. A day with no recorded result for the rule (missing
+ * session, or the rule didn't exist yet) breaks the streak, except for the
+ * latest loggable day if it simply hasn't been logged yet.
+ */
+export function computePerRuleStreak(
+  sessions: Session[],
+  ruleId: string,
+  now: Date = new Date()
+): number {
+  const byDate = new Map(sessions.map((s) => [s.date, s]));
+  let streak = 0;
+  let cursor = latestLoggableDate(now);
+  let isFirstDay = true;
+
+  for (let i = 0; i < 3650; i++) {
+    if (isWeekendDate(cursor)) {
+      cursor = addDaysToDateString(cursor, -1);
+      continue;
+    }
+
+    const result = byDate
+      .get(cursor)
+      ?.ruleResults.find((r) => r.ruleId === ruleId);
+
+    if (result) {
+      if (result.passed) {
+        streak++;
+      } else {
+        break;
+      }
+    } else if (!isFirstDay) {
+      break;
+    }
+
+    isFirstDay = false;
+    cursor = addDaysToDateString(cursor, -1);
+  }
+
+  return streak;
+}
+
 export function computeLongestStreak(sessions: Session[]): number {
   const passedDates = sessions
     .filter((s) => s.allPassed)
@@ -121,38 +165,6 @@ export function ruleConsistency(sessions: Session[]) {
   const daysFollowed = sessions.filter((s) => s.allPassed).length;
   const rate = totalLogged === 0 ? 0 : Math.round((daysFollowed / totalLogged) * 100);
   return { daysFollowed, totalLogged, rate };
-}
-
-export type BrokenRuleStat = {
-  ruleId: string;
-  text: string;
-  brokenCount: number;
-};
-
-/**
- * Counts, across the given sessions, how many times each rule (by id) was
- * logged as not-passed. `ruleTextById` lets callers label rules even if a
- * rule was later renamed or removed from its group.
- */
-export function mostBrokenRules(
-  sessions: Session[],
-  ruleTextById: Map<string, string>
-): BrokenRuleStat[] {
-  const counts = new Map<string, number>();
-  for (const session of sessions) {
-    for (const result of session.ruleResults) {
-      if (!result.passed) {
-        counts.set(result.ruleId, (counts.get(result.ruleId) ?? 0) + 1);
-      }
-    }
-  }
-  return Array.from(counts.entries())
-    .map(([ruleId, brokenCount]) => ({
-      ruleId,
-      brokenCount,
-      text: ruleTextById.get(ruleId) ?? "Deleted rule",
-    }))
-    .sort((a, b) => b.brokenCount - a.brokenCount);
 }
 
 export function previousMonth(

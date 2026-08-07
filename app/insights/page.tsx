@@ -2,7 +2,14 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Flame, BarChart3 } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  CalendarClock,
+  Flame,
+  BarChart3,
+  NotebookPen,
+} from "lucide-react";
 import { useRuleSets } from "@/hooks/useRuleSets";
 import { useSessions } from "@/hooks/useSessions";
 import { useStreak } from "@/hooks/useStreak";
@@ -11,11 +18,18 @@ import { RuleSetSelector } from "@/components/today/RuleSetSelector";
 import { ConsistencyCard } from "@/components/insights/ConsistencyCard";
 import { BrokenRulesCard } from "@/components/insights/BrokenRulesCard";
 import {
-  mostBrokenRules,
+  computePerRuleStreak,
   previousMonth,
   ruleConsistency,
   sessionsInMonth,
 } from "@/lib/streak";
+import {
+  ADHERENCE_WINDOWS,
+  ruleAdherence,
+  sessionsInWindow,
+  windowLabel,
+  type AdherenceWindow,
+} from "@/lib/analytics";
 
 const MONTH_LABELS = [
   "January",
@@ -44,6 +58,7 @@ export default function InsightsPage() {
   const [mode, setMode] = useState<Mode>("month");
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth());
+  const [adherenceWindow, setAdherenceWindow] = useState<AdherenceWindow>(30);
 
   const scopedSessions = useMemo(() => {
     if (mode === "all") return sessions;
@@ -67,12 +82,23 @@ export default function InsightsPage() {
     };
   }, [mode, sessions, viewYear, viewMonth, consistency.rate]);
 
-  const brokenStats = useMemo(() => {
-    const ruleTextById = new Map(
-      (activeRuleSet?.rules ?? []).map((r) => [r.id, r.text])
-    );
-    return mostBrokenRules(scopedSessions, ruleTextById);
-  }, [scopedSessions, activeRuleSet]);
+  const adherenceStats = useMemo(
+    () => ruleAdherence(sessions, activeRuleSet?.rules ?? [], adherenceWindow),
+    [sessions, activeRuleSet, adherenceWindow]
+  );
+
+  const adherenceLogged = useMemo(
+    () => sessionsInWindow(sessions, adherenceWindow).length,
+    [sessions, adherenceWindow]
+  );
+
+  const streaksByRuleId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const rule of activeRuleSet?.rules ?? []) {
+      map.set(rule.id, computePerRuleStreak(sessions, rule.id));
+    }
+    return map;
+  }, [sessions, activeRuleSet]);
 
   function goToPrevMonth() {
     if (viewMonth === 0) {
@@ -128,6 +154,17 @@ export default function InsightsPage() {
           onChange={setActiveRuleSetId}
         />
       </div>
+
+      <Link
+        href="/report"
+        className="mb-4 flex items-center gap-2.5 rounded-2xl border border-accent-blue/30 bg-accent-blue/10 px-4 py-3.5 active:opacity-80"
+      >
+        <CalendarClock size={18} className="shrink-0 text-accent-blue" />
+        <span className="flex-1 text-sm font-semibold text-foreground">
+          This week&apos;s report card
+        </span>
+        <ChevronRight size={16} className="text-accent-blue" />
+      </Link>
 
       <div className="mb-4 flex rounded-full border border-border bg-surface p-1">
         {(["month", "all"] as Mode[]).map((m) => (
@@ -195,10 +232,40 @@ export default function InsightsPage() {
         delta={comparison?.delta}
       />
 
+      <p className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wide text-muted">
+        Rolling window
+      </p>
+      <div className="flex rounded-full border border-border bg-surface p-1">
+        {ADHERENCE_WINDOWS.map((w) => (
+          <button
+            key={w.value}
+            type="button"
+            onClick={() => setAdherenceWindow(w.value)}
+            className={`flex-1 rounded-full py-1.5 text-xs font-semibold transition-colors ${
+              adherenceWindow === w.value
+                ? "bg-accent-blue text-white"
+                : "text-muted"
+            }`}
+          >
+            {w.label}
+          </button>
+        ))}
+      </div>
+
       <BrokenRulesCard
-        stats={brokenStats}
-        totalLogged={consistency.totalLogged}
+        stats={adherenceStats}
+        windowLabel={windowLabel(adherenceWindow)}
+        totalLogged={adherenceLogged}
+        streaksByRuleId={streaksByRuleId}
       />
+
+      <Link
+        href="/log"
+        className="mt-4 flex items-center justify-center gap-2 rounded-2xl border border-dashed border-border py-3 text-sm font-semibold text-accent-blue active:opacity-70"
+      >
+        <NotebookPen size={16} />
+        View violation log
+      </Link>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Download, ListChecks, Trash2 } from "lucide-react";
 import { useRuleSets } from "@/hooks/useRuleSets";
-import { listRuleSets, listSessions } from "@/lib/db";
+import { listRuleSets, listSessions, listViolations } from "@/lib/db";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 
@@ -13,14 +13,13 @@ export default function SettingsPage() {
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   async function handleExport() {
-    const [exportedRuleSets, exportedSessions] = await Promise.all([
-      listRuleSets(),
-      listSessions(),
-    ]);
+    const [exportedRuleSets, exportedSessions, exportedViolations] =
+      await Promise.all([listRuleSets(), listSessions(), listViolations()]);
     const payload = {
       exportedAt: new Date().toISOString(),
       ruleSets: exportedRuleSets,
       sessions: exportedSessions,
+      violations: exportedViolations,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: "application/json",
@@ -72,7 +71,7 @@ export default function SettingsPage() {
         <div>
           <p className="text-sm font-semibold text-foreground">Export data</p>
           <p className="text-xs text-muted">
-            Download all groups and sessions as JSON
+            Download all groups, sessions, and violations as JSON
           </p>
         </div>
       </button>
@@ -89,7 +88,7 @@ export default function SettingsPage() {
             Delete all data
           </p>
           <p className="text-xs text-muted">
-            Removes every group and logged session
+            Removes every group, session, and violation entry
           </p>
         </div>
       </button>
@@ -102,7 +101,7 @@ export default function SettingsPage() {
       <ConfirmSheet
         open={confirmResetOpen}
         title="Delete all data?"
-        description="This permanently removes every group and logged session on this device. This cannot be undone."
+        description="This permanently removes every group, logged session, and violation entry on this device. This cannot be undone."
         confirmLabel="Delete everything"
         onConfirm={handleResetAll}
         onCancel={() => setConfirmResetOpen(false)}

@@ -1,6 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { Check, ShieldCheck, X } from "lucide-react";
+import { useSheetOverlay } from "@/hooks/useSheetOverlay";
+import { useViolations } from "@/hooks/useViolations";
+import { ViolationSheet } from "@/components/today/ViolationSheet";
 import type { CanLogReason } from "@/lib/marketHours";
 import type { Rule } from "@/lib/types";
 
@@ -14,6 +18,9 @@ type DisciplineCardProps = {
   disabled?: boolean;
   disabledReason?: CanLogReason;
   className?: string;
+  /** Enables the violation post-mortem prompt when both are provided. */
+  ruleSetId?: string | null;
+  date?: string;
 };
 
 function disabledMessage(reason: CanLogReason | undefined): string {
@@ -36,6 +43,8 @@ export function DisciplineCard({
   disabled = false,
   disabledReason,
   className = "mt-6",
+  ruleSetId = null,
+  date,
 }: DisciplineCardProps) {
   const confirmedCount = rules.filter((r) => checked[r.id]).length;
   const hasRules = rules.length > 0;
@@ -44,6 +53,67 @@ export function DisciplineCard({
   const noSelected =
     hasSession && hasRules && rules.every((rule) => !checked[rule.id]);
   const inputsDisabled = disabled || !hasRules;
+
+  const { violations, logViolation, removeViolation } =
+    useViolations(ruleSetId);
+  const [queue, setQueue] = useState<Rule[]>([]);
+  const [completedInBatch, setCompletedInBatch] = useState(0);
+  const current = queue[0] ?? null;
+  const existingForCurrent = current
+    ? violations.find((v) => v.ruleId === current.id && v.date === date) ??
+      null
+    : null;
+
+  useSheetOverlay(current !== null);
+
+  function enqueue(newlyBroken: Rule[]) {
+    if (newlyBroken.length === 0) return;
+    if (queue.length === 0) setCompletedInBatch(0);
+    setQueue((q) => {
+      const ids = new Set(q.map((r) => r.id));
+      return [...q, ...newlyBroken.filter((r) => !ids.has(r.id))];
+    });
+  }
+
+  function clearViolationsFor(ruleIds: string[]) {
+    if (!date) return;
+    const ids = new Set(ruleIds);
+    for (const violation of violations) {
+      if (violation.date === date && ids.has(violation.ruleId)) {
+        removeViolation(violation.id);
+      }
+    }
+  }
+
+  function handleToggle(rule: Rule) {
+    const wasFollowed = !!checked[rule.id];
+    onToggleRule(rule.id);
+    if (!date || !ruleSetId) return;
+    if (wasFollowed) {
+      enqueue([rule]);
+    } else {
+      setQueue((q) => q.filter((r) => r.id !== rule.id));
+      clearViolationsFor([rule.id]);
+    }
+  }
+
+  function handleYesClick() {
+    const wasBroken = rules.filter((r) => !checked[r.id]);
+    onYes();
+    setQueue([]);
+    clearViolationsFor(wasBroken.map((r) => r.id));
+  }
+
+  function handleNoClick() {
+    const newlyBroken = rules.filter((r) => checked[r.id]);
+    onNo();
+    enqueue(newlyBroken);
+  }
+
+  function dequeue() {
+    setQueue((q) => q.slice(1));
+    setCompletedInBatch((n) => n + 1);
+  }
 
   return (
     <div className={`${className} rounded-2xl border border-border bg-surface p-4`}>
@@ -74,7 +144,7 @@ export function DisciplineCard({
                 key={rule.id}
                 type="button"
                 disabled={disabled}
-                onClick={() => onToggleRule(rule.id)}
+                onClick={() => handleToggle(rule)}
                 className="flex items-center gap-3 rounded-xl border border-border bg-surface-elevated px-3 py-2.5 text-left disabled:opacity-40 active:opacity-80"
               >
                 <span
@@ -122,7 +192,7 @@ export function DisciplineCard({
           <button
             type="button"
             disabled={inputsDisabled}
-            onClick={onYes}
+            onClick={handleYesClick}
             className={`flex flex-1 items-center justify-center gap-2 rounded-xl border py-3 text-sm font-bold disabled:opacity-40 active:opacity-80 ${
               yesSelected
                 ? "border-transparent bg-accent-green text-black"
@@ -135,7 +205,7 @@ export function DisciplineCard({
           <button
             type="button"
             disabled={inputsDisabled}
-            onClick={onNo}
+            onClick={handleNoClick}
             className={`flex flex-1 items-center justify-center gap-2 rounded-xl border py-3 text-sm font-bold disabled:opacity-40 active:opacity-80 ${
               noSelected
                 ? "border-transparent bg-accent-red text-white"
@@ -147,6 +217,38 @@ export function DisciplineCard({
           </button>
         </div>
       </div>
+
+      {current && date ? (
+        <ViolationSheet
+          key={current.id}
+          rule={current}
+          existingViolation={existingForCurrent}
+          queuePosition={{
+            index: completedInBatch,
+            total: completedInBatch + queue.length,
+          }}
+          onSave={({ reasonTag, note, improvementNote }) => {
+            logViolation({
+              ruleId: current.id,
+              date,
+              reasonTag,
+              note,
+              improvementNote,
+            });
+            dequeue();
+          }}
+          onSkip={dequeue}
+          onSkipAll={queue.length > 1 ? () => setQueue([]) : undefined}
+          onDelete={
+            existingForCurrent
+              ? () => {
+                  removeViolation(existingForCurrent.id);
+                  dequeue();
+                }
+              : undefined
+          }
+        />
+      ) : null}
     </div>
   );
 }
