@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Download, ListChecks, Trash2 } from "lucide-react";
+import { ChevronRight, Download, ListChecks, Sparkles, Trash2 } from "lucide-react";
 import { useRuleSets } from "@/hooks/useRuleSets";
 import { listRuleSets, listSessions, listViolations } from "@/lib/db";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -61,6 +61,18 @@ export default function SettingsPage() {
           Manage groups →
         </Link>
       </div>
+
+      <Link
+        href="/changelog"
+        className="mb-3 flex w-full items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3.5 text-left active:opacity-80"
+      >
+        <Sparkles size={18} className="text-accent-blue" />
+        <div className="flex-1">
+          <p className="text-sm font-semibold text-foreground">What&apos;s new</p>
+          <p className="text-xs text-muted">Updates and changelogs</p>
+        </div>
+        <ChevronRight size={18} className="text-muted" />
+      </Link>
 
       <button
         type="button"
